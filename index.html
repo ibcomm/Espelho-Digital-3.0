@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Espelho de Maquiagem</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+}
+
+html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#fff;
+    font-family:Arial, Helvetica, sans-serif;
+    touch-action:pan-x pan-y;
+}
+
+body{
+    display:flex;
+    flex-direction:column;
+    position:relative;
+}
+
+/* ---------- FUNDO / LUZ ---------- */
+
+#fundo{
+    position:fixed;
+    inset:0;
+    background:#FFFFFF;
+    filter:brightness(1);
+    z-index:0;
+    transition:background .2s ease;
+}
+
+/* ---------- FAIXA DE PROPAGANDA (topo) ---------- */
+
+#anuncio{
+    position:relative;
+    z-index:4;
+    width:100%;
+    height:96px;
+    padding-top:env(safe-area-inset-top);
+    background:#000;
+    overflow:hidden;
+    flex-shrink:0;
+    cursor:pointer;
+}
+
+#anuncio iframe{
+    width:100%;
+    height:96px;
+    display:block;
+    pointer-events:none;
+}
+
+#anuncioOverlay{
+    position:absolute;
+    inset:0;
+    z-index:6;
+    cursor:pointer;
+}
+
+#anuncioRotulo{
+    position:absolute;
+    bottom:4px;
+    right:8px;
+    font-size:10px;
+    color:rgba(255,255,255,.75);
+    background:rgba(0,0,0,.35);
+    padding:1px 6px;
+    border-radius:4px;
+    z-index:7;
+    pointer-events:none;
+}
+
+/* ---------- ÁREA DO ESPELHO ---------- */
+
+#areaEspelho{
+    position:relative;
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:2;
+    min-height:0;
+}
+
+#espelho{
+    width:min(96vw, 92%);
+    height:min(96vw, 92%);
+    max-height:100%;
+    aspect-ratio:1/1;
+    border-radius:50%;
+    overflow:hidden;
+    border:6px solid #DDD;
+    box-shadow:
+        0 0 50px rgba(255,255,255,1),
+        0 0 100px rgba(255,255,255,.95);
+    position:relative;
+    touch-action:none;
+}
+
+video#video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transform-origin:center center;
+    transform:scaleX(-1) scale(1);
+    will-change:transform;
+}
+
+#mensagem{
+    position:absolute;
+    top:10px;
+    left:0;
+    right:0;
+    text-align:center;
+    color:#555;
+    font-size:14px;
+    z-index:5;
+    background:rgba(255,255,255,.85);
+    padding:8px 12px;
+    margin:0 10px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+/* ---------- CONTROLES DE LUZ ---------- */
+
+#controles{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:10;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    padding:16px 24px max(16px, env(safe-area-inset-bottom));
+    background:linear-gradient(to top, rgba(255,255,255,.92), rgba(255,255,255,0));
+    touch-action:auto;
+}
+
+.corBtns{
+    display:flex;
+    gap:10px;
+}
+
+.corBtn{
+    border:2px solid rgba(0,0,0,.15);
+    padding:8px 20px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    background:rgba(255,255,255,.75);
+    color:#333;
+    backdrop-filter:blur(6px);
+}
+
+.corBtn.ativo{
+    border-color:rgba(0,0,0,.4);
+    background:#fff;
+}
+
+#sliderLinha{
+    width:100%;
+    max-width:340px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+#sliderLinha span{
+    font-size:13px;
+    color:#444;
+    font-weight:600;
+    min-width:34px;
+    text-align:center;
+}
+
+#brilho{
+    flex:1;
+    -webkit-appearance:none;
+    appearance:none;
+    height:6px;
+    border-radius:999px;
+    background:rgba(0,0,0,.2);
+    outline:none;
+}
+
+#brilho::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    background:#fff;
+    border:2px solid rgba(0,0,0,.3);
+    box-shadow:0 1px 4px rgba(0,0,0,.3);
+    cursor:pointer;
+}
+
+#zoomAviso{
+    position:fixed;
+    bottom:150px;
+    left:0;
+    right:0;
+    text-align:center;
+    font-size:12px;
+    color:#666;
+    z-index:6;
+    opacity:.8;
+    pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="fundo"></div>
+
+<div id="anuncio">
+    <iframe id="videoAnuncio"
+        src="https://www.youtube.com/embed/n-Fwi8bcttM?autoplay=1&mute=1&loop=1&playlist=n-Fwi8bcttM&controls=0&modestbranding=1&playsinline=1&rel=0&showinfo=0"
+        frameborder="0"
+        allow="autoplay; encrypted-media"
+        allowfullscreen></iframe>
+    <div id="anuncioOverlay"></div>
+    <span id="anuncioRotulo">Publicidade</span>
+</div>
+
+<div id="areaEspelho">
+    <div id="mensagem" onclick="iniciarCamera()">Carregando câmera... (Clique aqui se não abrir)</div>
+    <div id="espelho">
+        <video id="video" autoplay playsinline muted></video>
+    </div>
+</div>
+
+<div id="zoomAviso">Use dois dedos para dar zoom no espelho</div>
+
+<div id="controles">
+    <div class="corBtns">
+        <button class="corBtn ativo" id="btnBranca">Branca</button>
+        <button class="corBtn" id="btnAmarela">Amarela</button>
+    </div>
+    <div id="sliderLinha">
+        <span id="brilhoValor">100%</span>
+        <input type="range" id="brilho" min="25" max="100" value="100">
+    </div>
+</div>
+
+<script>
+
+/* ---------------- PROPAGANDA ---------------- */
+const LINK_DA_LOJA = "https://www.shopdamaquiagem.com.br/";
+
+document.getElementById("anuncioOverlay").addEventListener("click", ()=>{
+    window.open(LINK_DA_LOJA, "_blank");
+});
+
+/* ---------------- CÂMERA / ESPELHO ---------------- */
+
+async function iniciarCamera(){
+    const msgEl = document.getElementById("mensagem");
+    const video = document.getElementById("video");
+    
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        msgEl.innerHTML = "Seu navegador/WebView não suporta acesso à câmera.";
+        return;
+    }
+
+    // Tentar 1: Configuração ideal (Frontal + Alta resolução)
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: { ideal: "user" },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            },
+            audio: false
+        });
+        
+        video.srcObject = stream;
+        msgEl.style.display = "none";
+        return;
+    } catch(e) {
+        console.warn("Tentativa 1 falhou, tentando fallback genérico...", e);
+    }
+
+    // Tentar 2: Fallback genérico (Sem parâmetros rígidos)
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+        });
+        
+        video.srcObject = stream;
+        msgEl.style.display = "none";
+    } catch(err) {
+        console.error("Erro ao acessar a câmera:", err);
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+            msgEl.innerHTML = "Permissão da câmera negada no Android. Clique para tentar novamente.";
+        } else {
+            msgEl.innerHTML = "Não foi possível conectar à câmera (" + err.name + ").";
+        }
+    }
+}
+
+/* ---------------- WAKE LOCK ---------------- */
+
+let wakeLock=null;
+
+async function pedirWakeLock(){
+    if(navigator.wakeLock){
+        try{
+            wakeLock = await navigator.wakeLock.request('screen');
+        }catch(e){}
+    }
+}
+
+document.addEventListener("visibilitychange", async ()=>{
+    if(document.visibilityState==="visible" && !wakeLock){
+        await pedirWakeLock();
+    }
+});
+
+/* ---------------- ORIENTAÇÃO ---------------- */
+
+if(screen.orientation && screen.orientation.lock){
+    screen.orientation.lock("portrait").catch(()=>{});
+}
+
+/* ---------------- BLOQUEIA ZOOM NATIVO ---------------- */
+
+document.addEventListener("gesturestart", (e)=>e.preventDefault());
+
+let ultimoToque=0;
+document.addEventListener("touchend", (e)=>{
+    const agora=Date.now();
+    if(agora - ultimoToque <= 300 && !e.target.closest("#espelho")){
+        e.preventDefault();
+    }
+    ultimoToque=agora;
+}, {passive:false});
+
+/* ---------------- PINCH-ZOOM DO ESPELHO ---------------- */
+
+const espelho=document.getElementById("espelho");
+const video=document.getElementById("video");
+
+const ZOOM_MIN=1;
+const ZOOM_MAX=3;
+
+let zoomAtual=1;
+let zoomInicial=1;
+let distanciaInicial=0;
+
+function distanciaEntreToques(toques){
+    const dx=toques[0].clientX - toques[1].clientX;
+    const dy=toques[0].clientY - toques[1].clientY;
+    return Math.sqrt(dx*dx + dy*dy);
+}
+
+function aplicarZoomVideo(){
+    video.style.transform="scaleX(-1) scale(" + zoomAtual + ")";
+}
+
+espelho.addEventListener("touchstart", (e)=>{
+    if(e.touches.length===2){
+        distanciaInicial=distanciaEntreToques(e.touches);
+        zoomInicial=zoomAtual;
+    }
+}, {passive:false});
+
+espelho.addEventListener("touchmove", (e)=>{
+    if(e.touches.length===2){
+        e.preventDefault();
+        const distanciaAtual=distanciaEntreToques(e.touches);
+        let novoZoom=zoomInicial * (distanciaAtual / distanciaInicial);
+        novoZoom=Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, novoZoom));
+        zoomAtual=novoZoom;
+        aplicarZoomVideo();
+        document.getElementById("zoomAviso").style.display="none";
+    }
+}, {passive:false});
+
+let ultimoToqueEspelho=0;
+espelho.addEventListener("touchend", (e)=>{
+    const agora=Date.now();
+    if(agora - ultimoToqueEspelho <= 300){
+        zoomAtual=1;
+        aplicarZoomVideo();
+    }
+    ultimoToqueEspelho=agora;
+});
+
+/* ---------------- CONTROLES DE LUZ ---------------- */
+
+const fundo=document.getElementById("fundo");
+const btnBranca=document.getElementById("btnBranca");
+const btnAmarela=document.getElementById("btnAmarela");
+const slider=document.getElementById("brilho");
+const brilhoValor=document.getElementById("brilhoValor");
+
+const CORES={
+    branca:"#FFFFFF",
+    amarela:"#FFD700"
+};
+
+let corAtual="branca";
+
+function aplicarLuz(){
+    fundo.style.background=CORES[corAtual];
+    fundo.style.filter="brightness(" + (slider.value/100) + ")";
+    brilhoValor.textContent=slider.value + "%";
+}
+
+btnBranca.addEventListener("click", ()=>{
+    corAtual="branca";
+    btnBranca.classList.add("ativo");
+    btnAmarela.classList.remove("ativo");
+    aplicarLuz();
+});
+
+btnAmarela.addEventListener("click", ()=>{
+    corAtual="amarela";
+    btnAmarela.classList.add("ativo");
+    btnBranca.classList.remove("ativo");
+    aplicarLuz();
+});
+
+slider.addEventListener("input", aplicarLuz);
+
+/* ---------------- INÍCIO ---------------- */
+
+aplicarLuz();
+window.addEventListener("DOMContentLoaded", () => {
+    iniciarCamera();
+    pedirWakeLock();
+});
+
+</script>
+
+</body>
+</html>
